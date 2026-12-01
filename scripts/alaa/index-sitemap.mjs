@@ -14,7 +14,7 @@ import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { siteUrl } from './_site-url.mjs';
 import { submitSitemap } from './_gsc.mjs';
-import { CONFIG, localSitemap, gscProperty } from './_config.mjs';
+import { CONFIG, localSitemapUrls, canonUrl, gscProperty } from './_config.mjs';
 // مصادر المحتوى في git (typosPaths، الافتراضي src): منها تُعرف روابط آخر commit
 const SRC = CONFIG.typosPaths ?? ['src'];
 import { dirname as __dn, join as __jn } from 'node:path';
@@ -39,7 +39,7 @@ const ageMin = (Date.now() - new Date(v.at)) / 60000;
 if (v.errors) fail(`verify-live فيه ${v.errors} خطأ`);
 if (ageMin > 60) fail(`شهادة verify-live عمرها ${ageMin.toFixed(0)} دقيقة (> 60)؛ أعد التحقق بعد النشر`);
 if (v.base !== BASE) fail(`الشهادة لدومين آخر: ${v.base}`);
-const local = [...readFileSync(localSitemap(), 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+const local = localSitemapUrls().map(canonUrl);
 if (!local.length) fail('خريطة dist فارغة');
 if (v.urls !== local.length) fail(`الشهادة ${v.urls} رابطاً ≠ dist ${local.length}`);
 if (v.checked !== v.urls) fail(`شهادة verify-live جزئية: فحصت ${v.checked ?? '?'} من ${v.urls} رابطاً (--max)؛ أعد التحقق كاملاً`);
@@ -50,7 +50,7 @@ const SITEMAP = `${BASE}${CONFIG.sitemapLive}`;
 const idx = await fetch(SITEMAP); if (idx.status !== 200) fail(`${CONFIG.sitemapLive} الحية ${idx.status}`);
 const idxText = await idx.text(); const locs = (x) => [...x.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
 // فهرس خرائط (Astro) أو خريطة واحدة (Next وغيره)
-const live = /<sitemapindex/.test(idxText) ? (await Promise.all(locs(idxText).map(async (u) => locs(await (await fetch(u)).text())))).flat() : locs(idxText);
+const live = /<sitemapindex/.test(idxText) ? (await Promise.all(locs(idxText).map(async (u) => locs(await (await fetch(u)).text())))).flat().map(canonUrl) : locs(idxText).map(canonUrl);
 if (live.length !== local.length) fail(`الخريطة الحية ${live.length} ≠ المحلية ${local.length}: نُشرت نسخة ناقصة؟`);
 // المقارنة بالروابط نفسها لا بعددها: خريطتان بالعدد نفسه وروابط مختلفة تعني نشر نسخة غير هذه
 const L = new Set(local), onlyLive = live.filter((u) => !L.has(u)), LV = new Set(live), onlyLocal = local.filter((u) => !LV.has(u));

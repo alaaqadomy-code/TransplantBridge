@@ -64,6 +64,14 @@ function load() {
 export const CONFIG = load();
 export const isFull = () => CONFIG.mode === 'full';
 export const localSitemap = () => CONFIG.sitemapLocal ?? `${CONFIG.dist}/sitemap-0.xml`;
+/** روابط الخريطة المحلية؛ فهرس الخرائط (sitemapindex) يُفك إلى ملفاته في dist (ووردبريس: 10 خرائط فرعية، familysouq 25 نوفمبر 2026). */
+export function localSitemapUrls(file = localSitemap()) {
+  const x = readFileSync(file, 'utf8'), locs = [...x.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].trim());
+  if (!/<sitemapindex/.test(x)) return locs;
+  return locs.flatMap((u) => { let p = new URL(u).pathname; try { p = decodeURIComponent(p); } catch {} const f = `${CONFIG.dist}${p}`; return existsSync(f) ? localSitemapUrls(f) : []; });
+}
+/** صيغة الرابط التي يعرفها URL Inspection: ترميز بأحرف كبيرة (ووردبريس يكتب %d8%ad فيرد «URL is unknown to Google»). */
+export const canonUrl = (u) => { try { return new URL(decodeURI(u)).href; } catch { return u; } };
 export const gscProperty = (host) => CONFIG.gscProperty ?? `sc-domain:${host}`;
 /** رسالة رفض موحّدة لأدوات الكتابة في وضع الفحص فقط. */
 export function requireFull(tool) {

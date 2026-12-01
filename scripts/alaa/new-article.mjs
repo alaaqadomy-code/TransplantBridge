@@ -20,7 +20,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync } from 'no
 import { spawnSync } from 'node:child_process';
 import { loadContent } from './_ts.mjs';
 import { sentenceFault } from './check-claims.mjs';
-import { CONFIG, requireFull, localSitemap, gscProperty } from './_config.mjs';
+import { CONFIG, requireFull, localSitemapUrls, canonUrl, gscProperty } from './_config.mjs';
 const { articlePrefix: AP, servicePrefix: SP } = CONFIG.content;
 const [cmd, arg] = process.argv.slice(2); const apply = process.argv.includes('--apply');
 
@@ -33,7 +33,7 @@ const COVERAGE = 'content-plan/index-coverage.json', WAVE10 = CONFIG.content.new
 if (cmd === 'coverage') {
   const { siteUrl } = await import('./_site-url.mjs'); const { inspectUrl } = await import('./_gsc.mjs');
   const host = new URL(siteUrl()).host;
-  const urls = [...readFileSync(localSitemap(), 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  const urls = localSitemapUrls().map(canonUrl);
   if (!urls.length) { console.error('خريطة dist فارغة: شغّل npm run build'); process.exit(1); }
   // URL Inspection بطيء (~7 ثوانٍ للرابط): 5 طلبات متوازية تحت حد 600/دقيقة. الخطأ يُحسب «غير مفهرس» فلا يرفع النسبة زوراً.
   const notIndexed = []; let i = 0, next = 0;

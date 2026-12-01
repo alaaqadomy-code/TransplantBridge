@@ -9,6 +9,7 @@ import { pages, isContent, requireChecked } from './_dist.mjs';
 import { CONFIG } from './_config.mjs';
 const MIN_INBOUND = Number(process.env.MIN_INBOUND || 2), MIN_MONEY = CONFIG.minMoney;
 const MONEY = CONFIG.moneyPages;
+const { siteUrl } = await import('./_site-url.mjs'); const HOST = new URL(siteUrl()).host.replace(/^www\./, '');
 const all = pages(); const urls = new Set(all.map((p) => p.url));
 // صناديق الروابط القالبية في الإعداد (linkBoxes): tikorax يضع «من الموضوع نفسه» في <div> لا <aside> فكان يُحسب متناً (24 نوفمبر 2026)
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -32,7 +33,8 @@ const inbound = new Map([...urls].map((u) => [u, []]));
 for (const p of all) {
   const seen = new Set();
   for (const m of body(p.html).matchAll(/<a\b[^>]*href="([^"#?]+)[^"]*"[^>]*>([\s\S]*?)<\/a>/g)) {
-    const href = decodeURIComponent(m[1]); if (!href.startsWith('/') || href === p.url || !inbound.has(href) || seen.has(href)) continue;
+    let href = m[1]; if (/^https?:\/\//.test(href)) { try { const h = new URL(href); if (h.host.replace(/^www\./, '') !== HOST) continue; href = h.pathname; } catch { continue; } }
+    try { href = decodeURIComponent(href); } catch { continue; } if (!href.startsWith('/') || href === p.url || !inbound.has(href) || seen.has(href)) continue;
     seen.add(href); inbound.get(href).push({ from: p.url, anchor: m[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() });
   }
 }

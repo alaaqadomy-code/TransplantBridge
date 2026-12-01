@@ -11,7 +11,7 @@ for (const { url, html } of all) {
   const summaries = [...main(html).matchAll(/<summary[^>]*>([\s\S]*?)<\/summary>/g)].map((m) => text(m[1]));
   const shown = summaries, asked = summaries.filter((s) => /[؟?]/.test(s));
   const schema = [];
-  for (const b of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
+  for (const b of html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)) {
     let j; try { j = JSON.parse(b[1]); } catch { continue; }
     for (const n of [].concat(j).flatMap((x) => x?.['@graph'] ?? [x])) if ([].concat(n?.['@type']).includes('FAQPage')) for (const q of n.mainEntity ?? []) schema.push(text(q.name ?? ''));
   }
