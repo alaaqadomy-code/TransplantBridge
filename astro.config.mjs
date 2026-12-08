@@ -1,6 +1,7 @@
 // @ts-check
 import { defineConfig, fontProviders } from "astro/config";
 import sitemap from "@astrojs/sitemap";
+import { execSync } from "node:child_process";
 import { loadEnv } from "vite";
 import { PAGES, pageDates } from "./src/content/index.ts";
 
@@ -12,11 +13,29 @@ import { PAGES, pageDates } from "./src/content/index.ts";
  * التواريخ (`types.ts`: «تاريخ تحديث كاذب إشارة خادعة لا إشارة حداثة»)،
  * ومحركات البحث تُسقط الاعتداد بـlastmod حين تجده دائماً «الآن» للكل.
  *
- * فصار لكل صفحة محتوى تاريخُ تحديثها الحقيقي المعروض للزائر نفسه، أما
- * الصفحات القائمة بذاتها (الرئيسية والقانونية) فلا `lastmod` لها: إغفاله
- * مسموح في المعيار، وأصدق من تاريخ لا نملكه.
+ * فصار لكل صفحة محتوى تاريخُ تحديثها الحقيقي المعروض للزائر نفسه.
+ *
+ * وكانت الصفحات القائمة بذاتها (الرئيسية والقانونية وطلب التقييم) بلا
+ * `lastmod` إطلاقاً، لأنها لا تحمل حقل `updated`. وطلب خبير الفهرسة في
+ * 8 ديسمبر 2026 تاريخاً حقيقياً لها، فصار يُقرأ من git: تاريخ آخر commit
+ * مسّ ملف الصفحة نفسه. وهذا أصدق من ثابت مكتوب يدوياً يُنسى تحديثه،
+ * ولا يرتفع إلا بتعديل فعلي محفوظ.
+ *
+ * shortcut: تاريخ ملف الصفحة وحده، لا تبعياتها المشتركة (site.ts مثلاً)؛
+ * يُوسَّع إن احتاج تعديلٌ في مكوّن مشترك أن يرفع تواريخ صفحات بعينها.
+ * وبلا git (بناء من نسخة بلا مستودع) يُحذف `lastmod` كما كان.
  */
 const LASTMOD = new Map(PAGES.map((p) => [`/${p.slug}`, pageDates(p).updated]));
+
+/** يوم آخر commit مسّ الملف (YYYY-MM-DD)، أو null إن تعذّر. */
+const gitDay = (file) => {
+  try {
+    const d = execSync(`git log -1 --format=%cs -- "${file}"`, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+    return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null;
+  } catch {
+    return null;
+  }
+};
 
 /**
  * حرس الدومين (PLAN.md §6):
@@ -49,7 +68,8 @@ export default defineConfig({
           filter: (page) => !page.includes("/404"),
           serialize(item) {
             const path = new URL(item.url).pathname.replace(/\/$/, "");
-            const updated = LASTMOD.get(path);
+            // صفحة محتوى: تاريخها المعروض للزائر. وقائمة بذاتها: آخر commit مسّ ملفها.
+            const updated = LASTMOD.get(path) ?? gitDay(`src/pages/${path === "" ? "index" : path.slice(1)}.astro`);
             if (updated) item.lastmod = `${updated}T00:00:00.000Z`;
             else delete item.lastmod;
             return item;
