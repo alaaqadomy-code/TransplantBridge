@@ -7,7 +7,7 @@
  *   عناوين أو بيانات اتصال لم يقدّمها المالك.
  * وكل ما يُكتب هنا يجب أن يطابق المحتوى الظاهر على الصفحة.
  */
-import { SITE, SITE_URL, IS_LOCAL, WHATSAPP, abs } from "./site";
+import { SITE, SITE_URL, IS_LOCAL, WHATSAPP, CONTACT_PHONE, abs } from "./site";
 
 type Json = Record<string, unknown>;
 
@@ -30,14 +30,24 @@ export const organization = (): Json => ({
         image: `${SITE_URL}/og.png`,
       }),
   knowsLanguage: "ar",
-  // قناة التواصل الوحيدة المعلنة: واتساب. لا بريد ولا عنوان — فلا نخترع ما ليس لنا.
-  contactPoint: {
-    "@type": "ContactPoint",
-    contactType: "customer support",
-    telephone: `+${WHATSAPP.digits}`,
-    availableLanguage: ["ar"],
-    areaServed: ["JO", "SA", "AE", "KW", "QA", "IQ", "EG", "OM", "BH"],
-  },
+  // لا بريد ولا عنوان — فلا نخترع ما ليس لنا. قناتان معلنتان فقط:
+  // التحويل التحريري (واتساب) ورقم الاتصال المباشر المضاف 11 ديسمبر 2026.
+  contactPoint: [
+    {
+      "@type": "ContactPoint",
+      contactType: "customer support",
+      telephone: `+${WHATSAPP.digits}`,
+      availableLanguage: ["ar"],
+      areaServed: ["JO", "SA", "AE", "KW", "QA", "IQ", "EG", "OM", "BH"],
+    },
+    {
+      "@type": "ContactPoint",
+      contactType: "customer service",
+      telephone: `+${CONTACT_PHONE.digits}`,
+      availableLanguage: ["ar"],
+      areaServed: ["JO", "SA", "AE", "KW", "QA", "IQ", "EG", "OM", "BH"],
+    },
+  ],
 });
 
 export const website = (): Json => ({
